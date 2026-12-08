@@ -1,4 +1,4 @@
-const C='lifeos-v6',F=['./','index.html','manifest.webmanifest'];
+const C='lifeos-v7',F=['./','index.html','manifest.webmanifest'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 /* Réseau d'abord (la nouvelle version s'affiche dès qu'il y a du réseau), cache en secours hors ligne. */

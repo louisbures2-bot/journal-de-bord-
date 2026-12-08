@@ -81,6 +81,7 @@ nav [data-v=data]{flex:0 0 34px;font-size:20px;line-height:1;letter-spacing:0;pa
 .sec .chk{width:26px;height:26px;font-size:13px}.sec .pi{padding:7px 0}
 .hp .hg{gap:5px}.hp .hg button{aspect-ratio:auto;height:24px;border-radius:7px}
 .cg .wk7::before{content:"";position:absolute;right:7px;top:7px;width:5px;height:5px;border-radius:1.5px;background:var(--acc)}.it.wbr{border-top:0;margin-top:0;padding-top:0;border-left:2px solid var(--acc);padding-left:12px;margin-bottom:6px}
+.c.hb{border:1px solid var(--line)}
 </style></head>
 <body><main id="app"></main><nav id="nav"></nav>
 <script>
@@ -95,24 +96,25 @@ const dfr=(k,o)=>{const s=new Date(k+'T12:00').toLocaleDateString('fr-FR',o);ret
 /* Noyau : stockage + routeur. Un module = {id,label,o,render(L),act:{},inp:{}} puis LifeOS.register(module). */
 const LifeOS={mods:[],act:{},inp:{},view:'today',sel:null,KEY:'lifeos:v1',
 today:()=>iso(new Date()),
-defaults:()=>({v:4,meta:{},prio:{},habits:[],hlog:{},subjects:[],journal:{},favs:[],sport:[],objs:[],memo:[],bilan:{},wbil:{}}),
+defaults:()=>({v:5,meta:{},prio:{},habits:[],hlog:{},subjects:[],journal:{},favs:[],sport:[],objs:[],memo:[],bilan:{},wbil:{}}),
 migrate(o){const d=Object.assign(this.defaults(),o&&typeof o==='object'&&!Array.isArray(o)?o:{});
 ['habits','subjects','favs','sport','objs','memo'].forEach(k=>{if(!Array.isArray(d[k]))d[k]=[]});
 ['meta','prio','hlog','journal','bilan','wbil'].forEach(k=>{if(!d[k]||typeof d[k]!=='object'||Array.isArray(d[k]))d[k]={}});
 d.subjects=d.subjects.filter(Boolean);d.subjects.forEach(s=>{if(!Array.isArray(s.ch))s.ch=[];if(!Array.isArray(s.tests))s.tests=[]});
 d.sport=d.sport.filter(s=>s&&typeof s==='object'&&s.id&&/^\d{4}-\d{2}-\d{2}$/.test(s.date||'')).map(s=>Object.assign(s,{type:['run','walk','muscu','swim','other'].includes(s.type)?s.type:'other',dur:+s.dur>0?+s.dur:0,dist:+s.dist>0?+s.dist:null,exos:Array.isArray(s.exos)?s.exos.map(e=>typeof e==='string'?{n:e,s:null,r:null,kg:null}:e).filter(e=>e&&e.n):undefined}));
 d.objs=d.objs.filter(o=>o&&typeof o==='object'&&o.id&&o.t&&['y','m','w','d'].includes(o.lv));d.memo=d.memo.filter(m=>m&&typeof m==='object'&&m.id&&m.t);
-d.v=4;return d},
+d.subjects.forEach(s=>s.tests.forEach(t=>{if(!Array.isArray(t.ch))t.ch=[]}));
+d.v=5;return d},
 register(m){this.mods.push(m);Object.assign(this.act,m.act||{});Object.assign(this.inp,m.inp||{})},
 load(){let raw=null,d=null;try{raw=localStorage.getItem(this.KEY);d=JSON.parse(raw)}catch(e){}
-try{if(raw){const v=d&&typeof d==='object'?(+d.v||1):0,bk=this.KEY+(!v?':illisible':v<2?':sauvegarde-v1':v<3?':sauvegarde-v2':v<4?':sauvegarde-v3':'');if(bk!==this.KEY&&!localStorage.getItem(bk))localStorage.setItem(bk,raw)}}catch(e){}
+try{if(raw){const v=d&&typeof d==='object'?(+d.v||1):0,bk=this.KEY+(!v?':illisible':v<2?':sauvegarde-v1':v<3?':sauvegarde-v2':v<4?':sauvegarde-v3':v<5?':sauvegarde-v4':'');if(bk!==this.KEY&&!localStorage.getItem(bk))localStorage.setItem(bk,raw)}}catch(e){}
 this.db=this.migrate(d)},
 save(){try{localStorage.setItem(this.KEY,JSON.stringify(this.db))}catch(e){alert('Sauvegarde impossible : stockage plein ou bloqué.')}},
 done(id,k){return(this.db.hlog[k]||[]).includes(id)},
 render(){if(this.Wb)this.Wb.ensure();const m=this.mods.find(x=>x.id===this.view)||this.mods[0];$('#app').innerHTML=`<div class="pg">${m.render(this)}</div>`;
 $('#nav').innerHTML=this.mods.map(x=>`<button data-v="${x.id}" class="${x.id===m.id?'on':''}"${x.id==='data'?' aria-label="Plus"':''}>${x.id==='data'?'⋯':x.label}</button>`).join('');if(m.after)m.after(this)},
 start(){this.load();this.mods.sort((a,b)=>a.o-b.o);this.view=location.hash.slice(1)||'today';
-document.addEventListener('click',e=>{const n=e.target.closest('[data-v]');if(n){const m0=this.mods.find(x=>x.id===n.dataset.v);if(m0&&m0.nav&&this.view===m0.id)m0.nav(this);this.view=n.dataset.v;this.sel=null;this.ch=null;location.hash=n.dataset.v;this.render();scrollTo(0,0);return}
+document.addEventListener('click',e=>{const n=e.target.closest('[data-v]');if(n){const m0=this.mods.find(x=>x.id===n.dataset.v);if(m0&&m0.nav&&this.view===m0.id)m0.nav(this);this.view=n.dataset.v;this.sel=null;this.ch=null;this.pl=false;location.hash=n.dataset.v;this.render();scrollTo(0,0);return}
 const b=e.target.closest('[data-a]');if(b&&this.act[b.dataset.a]){const r=this.act[b.dataset.a](b.dataset,this);this.save();if(r!==false)this.render()}});
 document.addEventListener('change',e=>{const t=e.target,f=t.dataset&&this.inp[t.dataset.in];if(f){f(t,this);this.save()}});
 document.addEventListener('scroll',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.wh){cancelAnimationFrame(t._r);t._r=requestAnimationFrame(()=>{const f=this.inp[t.dataset.wh];if(f&&t.isConnected)f(t,this)})}},true);
@@ -158,7 +160,7 @@ inp:{pi(t,L){L.db.prio[L.today()][+t.dataset.i].t=t.value},mmt(t,L){L.mmt=t.valu
 after(L){if(L.mmFocus){L.mmFocus=0;const i=$('#mmt');if(i)i.focus()}},
 render(L){const T=L.today(),P=L.db.prio[T]||(L.db.prio[T]=[0,1,2].map(()=>({t:'',d:0})));
 const nt=L.db.subjects.flatMap(s=>s.tests.filter(t=>t.grade==null&&t.date>=T).map(t=>({...t,s:s.name}))).sort((a,b)=>a.date<b.date?-1:1)[0];
-const hs=L.db.habits,hd=hs.filter(x=>L.done(x.id,T)).length,St=L.St,av=St.all(),todo=St.todo().filter(x=>x.c.m<=2||(x.c.next&&x.c.next<=T)).length;
+const hs=L.db.habits,hd=hs.filter(x=>L.done(x.id,T)).length,St=L.St,av=St.all(),todo=St.todo().filter(x=>x.due).length;
 const j=k=>{const n=diff(k,T);return n===0?'Aujourd’hui':n===1?'Demain':n<0?'Il y a '+(-n)+' j':'J-'+n};
 const ob=L.Ob?L.Ob.today():{n:0,late:0},sp=L.Sp?L.Sp.home(T):'',wk=L.Wb&&L.Wb.sun(T)?`<div class="kr" data-a="wkopen" data-w="${mon(T)}"><span class="s">Bilan</span><div><b>Bilan hebdomadaire</b> <span class="s">disponible ›</span></div></div>`:'';
 const kr=[wk,nt?`<div class="kr" data-v="studies"><span class="s">Contrôle</span><div class="r"><div style="min-width:0"><b>${esc(nt.title)}</b> <span class="s">${esc(nt.s)}</span></div><b class="jd">${j(nt.date)}</b></div></div>`:'',sp,
@@ -251,43 +253,109 @@ const H=L.H={streak(id){let k=L.today(),n=0;if(!L.done(id,k))k=add(k,-1);while(L
 week(id){const m=mon(L.today());let n=0;for(let i=0;i<7;i++)L.done(id,add(m,i))&&n++;return n},
 pct(id,d){let n=0;for(let i=0;i<d;i++)L.done(id,add(L.today(),-i))&&n++;return Math.round(n/d*100)},
 rate(d){const hs=L.db.habits;if(!hs.length)return 0;let n=0;hs.forEach(h=>{for(let i=0;i<d;i++)L.done(h.id,add(L.today(),-i))&&n++});return Math.round(n/(hs.length*d)*100)}};
-/* Présentation : tableau compact (une ligne par habitude, les 7 derniers jours en colonnes, aujourd'hui à droite et mis en avant).
-   Les données (habits, hlog) et les actions ht / hadd / hedit sont inchangées. */
 L.register({id:'habits',label:'Habitudes',o:4,
 act:{ht(d,L){if(d.k>L.today())return;const l=L.db.hlog[d.k]||(L.db.hlog[d.k]=[]),i=l.indexOf(d.id);i<0?l.push(d.id):l.splice(i,1)},
 hadd(d,L){const n=prompt('Nom de l’habitude');if(!n||!n.trim())return false;const g=Math.min(7,Math.max(1,parseInt(prompt('Objectif par semaine (1 à 7)','7'))||7));L.db.habits.push({id:uid(),name:n.trim().slice(0,60),goal:g})},
 hedit(d,L){const h=L.db.habits.find(x=>x.id===d.id),n=prompt('Nom (vide = supprimer)',h.name);if(n===null)return false;
-if(!n.trim()){if(confirm('Supprimer cette habitude et son historique ?')){L.db.habits=L.db.habits.filter(x=>x!==h);for(const k in L.db.hlog)L.db.hlog[k]=L.db.hlog[k].filter(i=>i!==h.id);L.hx=null}return}
-h.name=n.trim().slice(0,60);h.goal=Math.min(7,Math.max(1,parseInt(prompt('Objectif par semaine (1 à 7)',h.goal))||h.goal))},
-hx(d,L){L.hx=L.hx===d.id?null:d.id}},
-render(L){const T=L.today(),hs=L.db.habits,days=Array.from({length:7},(_,i)=>add(T,i-6)),n=hs.filter(h=>L.done(h.id,T)).length,m=add(mon(T),-21);
-const bars=[6,5,4,3,2,1,0].map(i=>{const k=add(T,-i),c=hs.filter(h=>L.done(h.id,k)).length;return `<div><i style="height:${hs.length?c/hs.length*100:0}%"></i>${dfr(k,{weekday:'narrow'})}</div>`}).join('');
-const row=h=>{const o=L.hx===h.id;return `<div class="hr${o?' op':''}"><div class="hn l" data-a="hx" data-id="${h.id}"><span>${esc(h.name)}</span><small>${H.streak(h.id)} j de suite · ${H.week(h.id)}/${h.goal} sem.</small></div><div class="hd">${days.map(k=>`<button class="hk${L.done(h.id,k)?' on':''}${k===T?' td':''}" data-a="ht" data-id="${h.id}" data-k="${k}" aria-label="${esc(h.name)}, ${dfr(k,{weekday:'long',day:'numeric',month:'long'})}"></button>`).join('')}</div></div>${o?`<div class="hp"><div class="st sm"><div><b>${H.streak(h.id)}</b><span class="s">jours de suite</span></div><div><b>${H.week(h.id)}/${h.goal}</b><span class="s">cette semaine</span></div><div><b>${H.pct(h.id,30)}%</b><span class="s">sur 30 jours</span></div></div><div class="hg">${Array.from({length:28},(_,i)=>{const k=add(m,i);return `<button data-a="ht" data-id="${h.id}" data-k="${k}" class="${L.done(h.id,k)?'on ':''}${k>T?'fut ':''}${k===T?'td':''}"></button>`}).join('')}</div><p class="s" style="margin-top:8px">4 dernières semaines, touche un jour pour le modifier.</p><button class="btn" data-a="hedit" data-id="${h.id}" style="margin-top:12px">Renommer, objectif ou supprimer</button></div>`:''}`};
+if(!n.trim()){if(confirm('Supprimer cette habitude et son historique ?')){L.db.habits=L.db.habits.filter(x=>x!==h);for(const k in L.db.hlog)L.db.hlog[k]=L.db.hlog[k].filter(i=>i!==h.id)}return}
+h.name=n.trim().slice(0,60);h.goal=Math.min(7,Math.max(1,parseInt(prompt('Objectif par semaine (1 à 7)',h.goal))||h.goal))}},
+render(L){const T=L.today(),hs=L.db.habits,m=add(mon(T),-21);
+const bars=[6,5,4,3,2,1,0].map(i=>{const k=add(T,-i),n=hs.filter(h=>L.done(h.id,k)).length;return `<div><i style="height:${hs.length?n/hs.length*100:0}%"></i>${dfr(k,{weekday:'narrow'})}</div>`}).join('');
 return `<header class="h"><div class="r"><div><div class="e">Habitudes</div><h1>Régularité</h1></div><button class="pl" data-a="hadd" aria-label="Ajouter">+</button></div></header>
-${hs.length?`<div class="sec"><div class="r"><div><b class="big">${n} / ${hs.length}</b> <span class="s">aujourd’hui</span></div><span class="s">${H.rate(7)} % sur 7 j</span></div><div class="bar" style="margin-top:10px"><i style="width:${(n/hs.length*100).toFixed(0)}%"></i></div></div>
-<div class="ht"><div class="hh"><span></span><div class="hd">${days.map(k=>`<em class="${k===T?'td':''}">${dfr(k,{weekday:'narrow'})}</em>`).join('')}</div></div>${hs.map(row).join('')}</div>
-<div class="sec"><div class="sh"><span>7 derniers jours</span><small>30 j : ${H.rate(30)} %</small></div><div class="bars" style="height:64px">${bars}</div></div>`:'<div class="c"><p class="s">Touche + pour créer ta première habitude.</p></div>'}`}})})();
+${hs.length?`<div class="c hb"><div class="e">7 derniers jours</div><div class="bars">${bars}</div></div>`:'<div class="c hb"><p class="s">Touche + pour créer ta première habitude.</p></div>'}
+${hs.map(h=>`<div class="c hb"><div class="r"><div><b class="l" data-a="hedit" data-id="${h.id}">${esc(h.name)}</b><div class="s">${H.streak(h.id)} j de suite · ${H.week(h.id)}/${h.goal} cette semaine · ${H.pct(h.id,30)} % sur 30 j</div></div><button class="chk ${L.done(h.id,T)?'on':''}" data-a="ht" data-id="${h.id}" data-k="${T}">✓</button></div>
+<div class="hg">${Array.from({length:28},(_,i)=>{const k=add(m,i);return `<button data-a="ht" data-id="${h.id}" data-k="${k}" class="${L.done(h.id,k)?'on ':''}${k>T?'fut ':''}${k===T?'td':''}"></button>`}).join('')}</div></div>`).join('')}`}})})();
 
 (()=>{const L=LifeOS,IV=[1,3,7,14,30],S=()=>L.db.subjects,f1=v=>v==null?'–':v.toFixed(1).replace('.',',');
 const avg=s=>{const g=s.tests.filter(t=>t.grade!=null);return g.length?g.reduce((a,t)=>a+t.grade/t.max*20,0)/g.length:null};
+/* ---- Planification des révisions (V5) ----
+   Tout est calculé à la volée à partir des données (niveau de maîtrise, journal des révisions, contrôles liés) : aucun planning dupliqué
+   à tenir à jour. Seuls les reports manuels sont mémorisés (c.mv, c.cu) et les liens contrôle ↔ chapitre (t.ch, t.lk). */
+const OFF={4:[10,7,4,1],3:[10,6,1],2:[10,1]},CAP=3,nSess=m=>m<=2?4:m===3?3:2,plur=n=>n>1?'s':'';
+const revs=c=>{const l=(c.log||[]).slice();if(c.last&&!l.includes(c.last))l.push(c.last);return l.sort()};
+const upTests=(c,T)=>{const a=[];S().forEach(s=>s.tests.forEach(t=>{if(t.grade==null&&t.date>T&&Array.isArray(t.ch)&&t.ch.includes(c.id))a.push({t,s})}));return a.sort((x,y)=>x.t.date<y.t.date?-1:x.t.date>y.t.date?1:0)};
+const csess=(sj,c,T)=>{const out=[];let lo=null;
+upTests(c,T).forEach(({t,s:ts})=>{const D=t.date,mv=c.mv||{},lk=(t.lk&&t.lk[c.id])||'0000-00-00';
+let ss=OFF[nSess(c.m)].map(o0=>{const k=c.id+'|'+t.id+'|'+o0,o=mv[k]!=null?mv[k]:o0;return{c,s:sj,t,ts,o,o0,key:k,d:add(D,-o),moved:mv[k]!=null}});
+if(lo)ss=ss.filter(z=>z.d>lo);
+const kept=ss.filter(z=>z.d>=lk);
+if(kept.length<ss.length&&lk<D&&!kept.some(z=>z.d===lk)){const o0=diff(D,lk),k=c.id+'|'+t.id+'|f';kept.unshift({c,s:sj,t,ts,o:mv[k]!=null?mv[k]:o0,o0,key:k,d:mv[k]!=null?add(D,-mv[k]):lk,moved:mv[k]!=null})}
+const seen=new Set();ss=kept.filter(z=>!seen.has(z.d)&&seen.add(z.d)).sort((a,b)=>a.d<b.d?-1:1);
+if(ss.length){const f=ss[0].d;revs(c).filter(r=>r>=add(f,-2)&&r<=T).forEach(r=>{ss.forEach(z=>{if(!z.done&&z.d<r)z.done=true});const x=ss.find(z=>!z.done&&z.d>=r&&z.d<=add(r,z.o===1?0:1));if(x)x.done=true})}
+ss.forEach(z=>out.push(z));lo=D});return out};
+/* séances restantes : les séances manquées sont regroupées en une seule révision de rattrapage (jamais plusieurs fois le même chapitre le même jour) */
+const pend=(sj,c,T)=>{const a=csess(sj,c,T).filter(z=>!z.done),od=a.filter(z=>z.d<T),fu=a.filter(z=>z.d>=T);
+if(od.length){const cu=c.cu&&c.cu>=T?c.cu:T,z=Object.assign({},od[od.length-1],{d:cu,late:diff(T,od[0].d),key:od[od.length-1].key,moved:cu>T});const i=fu.findIndex(x=>x.d===cu);if(i>=0)fu[i]=Object.assign({},fu[i],{late:z.late});else fu.unshift(z)}
+return fu};
+/* rythme habituel (espacement selon le niveau) ; après un contrôle récent le chapitre reprend ce rythme à partir de la date du contrôle */
+const spaced=(c,T)=>{let n=c.next||null;if(!n)return null;let D=null;S().forEach(s=>s.tests.forEach(t=>{if(Array.isArray(t.ch)&&t.ch.includes(c.id)&&t.date<=T&&t.date>=add(T,-30)&&(!D||t.date>D))D=t.date}));if(D&&n<=D)n=add(D,IV[c.m-1]);return n};
+const eff=(sj,c,T)=>{const ups=upTests(c,T),sp=spaced(c,T);if(!ups.length)return{date:sp,sp,sess:[]};
+const all=csess(sj,c,T),f=all.length?all[0].d:null,p=pend(sj,c,T);
+if(f&&T<f)return{date:sp&&sp<f?sp:f,sp,sess:p};
+return{date:p.length?p[0].d:null,sp:null,sess:p}};
+const wh=(c,T,z)=>{const r=[],ups=upTests(c,T),ref=z?z.d:T,late=z&&z.late?z.late:(!ups.length&&c.next&&c.next<T?diff(T,c.next):0);
+if(late)r.push(`Révision en retard de ${late} jour${plur(late)}`);
+if(ups.length){const d=diff(ups[0].t.date,ref),nm=ups[0].s.name;if(z&&z.o===1)r.push(`Dernière vérification avant le contrôle de ${nm}`);else if(d<=21)r.push(`Contrôle de ${nm} ${d<=1?'demain':'dans '+d+' jours'}`)}
+if(c.m<=2)r.push('Chapitre peu maîtrisé');
+if(!r.length)r.push('Révision programmée selon ton niveau de maîtrise');
+return r.slice(0,2)};
+/* répartition de la charge : au plus CAP révisions par jour ; les moins urgentes sont avancées (ou reculées) d'un à deux jours, toujours avant le contrôle */
+const smooth=(its,T)=>{const cnt={};its.forEach(z=>cnt[z.d]=(cnt[z.d]||0)+1);const pr=z=>(z.late?-50:0)+z.c.m*10+(z.t?diff(z.t.date,T)/50:5);
+[...new Set(its.map(z=>z.d))].filter(d=>d>T).sort().forEach(d=>{let g=0;while((cnt[d]||0)>CAP&&g++<20){
+const mv=its.filter(z=>z.d===d&&z.kind==='t'&&!z.moved&&!z.late).sort((a,b)=>pr(b)-pr(a))[0];if(!mv)break;
+const cand=(mv.o===1?[-1,-2]:[-1,-2,1,2]).map(k=>add(d,k)).filter(x=>x>T&&x<mv.t.date&&(cnt[x]||0)<CAP&&!its.some(z=>z.c===mv.c&&z.d===x));
+if(!cand.length)break;cnt[d]--;cnt[cand[0]]=(cnt[cand[0]]||0)+1;mv.d=cand[0]}});return its};
+const plan=days=>{const T=L.today(),end=add(T,days),its=[];
+S().forEach(s=>s.ch.forEach(c=>{const ups=upTests(c,T),e=eff(s,c,T);
+if(ups.length)pend(s,c,T).forEach(z=>its.push(Object.assign({},z,{s,kind:'t'})));
+if(e.sp&&(!ups.length||e.date===e.sp)){const d=e.sp<T?T:e.sp;if(!its.some(z=>z.c===c&&z.d===d))its.push({c,s,d,kind:'n',key:c.id+'|n',late:e.sp<T?diff(T,e.sp):0,o:0})}}));
+smooth(its,T);
+const g={};its.filter(z=>z.d<=end).forEach(z=>{(g[z.d]=g[z.d]||[]).push(z)});
+return Object.keys(g).sort().map(d=>({d,items:g[d].sort((a,b)=>a.c.m-b.c.m)}))};
 L.St={all(){const a=S().map(avg).filter(v=>v!=null);return a.length?a.reduce((x,y)=>x+y)/a.length:null},
-todo(){const T=L.today(),r=[];S().forEach(s=>s.ch.forEach(c=>r.push({s,c,sc:(5-c.m)*2+Math.min(c.last?diff(T,c.last):30,30)/7+(c.next&&c.next<=T?3:0)})));return r.filter(x=>x.c.m<5).sort((a,b)=>b.sc-a.sc)}};
+todo(){const T=L.today(),r=[];S().forEach(s=>s.ch.forEach(c=>{const u=upTests(c,T),p=u.length?pend(s,c,T):[],tdue=p.some(z=>z.d<=T),dn=u.length?diff(u[0].t.date,T):null;
+r.push({s,c,why:wh(c,T,p.find(z=>z.d<=T)||null),testdue:tdue,due:c.m<=2||!!(c.next&&c.next<=T)||tdue,sc:(5-c.m)*2+Math.min(c.last?diff(T,c.last):30,30)/7+(c.next&&c.next<=T?3:0)+(tdue?12:0)+(dn!=null&&dn<=14?(15-dn)*.8:0)})}));
+return r.filter(x=>x.c.m<5||x.testdue).sort((a,b)=>b.sc-a.sc)},plan};
 const spark=s=>{const g=s.tests.filter(t=>t.grade!=null).sort((a,b)=>a.date<b.date?-1:1).map(t=>t.grade/t.max*20);if(g.length<2)return'';
 return `<svg class="sp" viewBox="0 0 100 30" preserveAspectRatio="none"><polyline points="${g.map((v,i)=>(i/(g.length-1)*100).toFixed(1)+','+(29-v/20*27).toFixed(1)).join(' ')}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`};
 const dots=(s,c)=>`<div class="dots">${[1,2,3,4,5].map(v=>`<button class="${v<=c.m?'on':''}" data-a="ms" data-s="${s.id}" data-c="${c.id}" data-lv="${v}" aria-label="Maîtrise ${v}"></button>`).join('')}</div>`;
-const nx=c=>c.last?`revu ${dfr(c.last,{day:'numeric',month:'short'})} · prochaine ${c.next?dfr(c.next,{day:'numeric',month:'short'}):'–'}`:'jamais révisé';
+const nx=c=>c.last?`revu ${dfr(c.last,{day:'numeric',month:'short'})} · prochaine ${(()=>{const e=eff(null,c,L.today()).date;return e?dfr(e,{day:'numeric',month:'short'}):'–'})()}`:'jamais révisé';
 const rb=(s,c)=>{const o=c.last===L.today();return `<button class="btn${o?' f':''}" data-a="rev" data-s="${s.id}" data-c="${c.id}">${o?'Révisé ✓':'Révisé'}</button>`};
 const LB=['Nouveau','Fragile','En cours','Solide','Maîtrisé'];
-const chd=(s,c)=>{const T=L.today(),o=(c.log||[]).includes(T)||c.last===T,lg=((c.log&&c.log.length)?c.log:(c.last?[c.last]:[])).slice().reverse().slice(0,8),n=c.next?diff(c.next,T):null;
+const TYPES=['DS','Interrogation','Oral','TP','Autre'];
+const chx=(s,c)=>{const T=L.today(),u=upTests(c,T),p=u.length?pend(s,c,T):[];return `${u.length?`<div class="r it"><span class="s">Contrôle associé</span><b>${esc(u[0].t.title)} · ${dfr(u[0].t.date,{day:'numeric',month:'long'})}</b></div><div class="r it"><span class="s">Séances prévues</span><b>${p.length?p.map(z=>dfr(z.d,{day:'numeric',month:'short'})).join(', '):'terminées'}</b></div>`:''}<p class="s" style="margin-top:10px">${wh(c,T,p.find(z=>z.d<=T)||null).map(esc).join(' · ')}</p>`};
+const tmeta=(s,t)=>`${(t.ch&&t.ch.length)||t.ty?`<div class="s" style="font-size:12.5px">${t.ty?esc(t.ty)+(t.ch&&t.ch.length?' · ':''):''}${t.ch&&t.ch.length?t.ch.length+' chapitre'+plur(t.ch.length):''}</div>`:''}<button class="s l" data-a="tdo" data-t="${t.id}" style="color:var(--acc);padding:4px 0">${L.td===t.id?'Fermer':'Détails'}</button>`;
+const tpanel=(s,t)=>{const T=L.today(),prev=plan(60).map(g=>({d:g.d,n:g.items.filter(z=>z.kind==='t'&&z.t===t).length})).filter(x=>x.n);
+return `<div class="ex" style="margin:8px 0 14px"><label class="fl">Titre</label><input data-in="tdf" data-live="1" data-f="title" value="${esc(t.title)}" maxlength="60"><label class="fl" style="margin-top:10px">Date</label><input type="date" data-in="tdf" data-f="date" value="${esc(t.date)}">
+<label class="fl" style="margin-top:10px">Type d’évaluation (facultatif)</label><div class="chips">${TYPES.map(y=>`<button class="chip${t.ty===y?' on':''}" data-a="tdty" data-t="${t.id}" data-y="${y}">${y}</button>`).join('')}</div>
+<label class="fl" style="margin-top:10px">Chapitres concernés</label>${s.ch.length?`<div class="chips">${s.ch.map(c=>`<button class="chip${(t.ch||[]).includes(c.id)?' on':''}" data-a="tdch" data-t="${t.id}" data-c="${c.id}">${esc(c.name)}</button>`).join('')}</div>`:'<p class="s">Ajoute d’abord des chapitres à cette matière.</p>'}
+<label class="fl" style="margin-top:10px">Remarque (facultatif)</label><textarea class="tx" rows="2" data-in="tdf" data-live="1" data-f="nt" placeholder="Matériel autorisé, points à revoir…">${esc(t.nt||'')}</textarea>
+${t.ch&&t.ch.length&&t.date>T?`<p class="s" style="margin-top:10px">${prev.length?'Révisions prévues : '+prev.map(x=>dfr(x.d,{day:'numeric',month:'short'})+(x.n>1?' ('+x.n+')':'')).join(', ')+'.':'Aucune révision restante avant ce contrôle.'}</p>`:''}</div>`};
+const plv=()=>{const T=L.today(),n=L.plg||7,g=plan(n);
+const chooser=z=>`<div class="ex" style="margin:8px 0 4px"><div class="fl">Reporter à</div><div class="chips">${[1,2,3].map(k=>`<button class="chip" data-a="plgo" data-k="${esc(z.key)}" data-dt="${add(T,k)}">${k===1?'Demain':k===2?'Après-demain':'Dans 3 jours'}</button>`).join('')}</div><div class="g2" style="margin-top:8px"><input type="date" id="pld" value="${add(T,1)}"><button class="btn" data-a="plgo" data-k="${esc(z.key)}" data-dt="">Choisir cette date</button></div></div>`;
+return `<header class="h"><button class="s" data-a="plback">‹ Matières</button><div class="e" style="margin-top:8px">Études</div><h1>Planning des révisions</h1></header>
+<div class="seg"><button class="${n===7?'on':''}" data-a="plrg" data-n="7">7 jours</button><button class="${n===30?'on':''}" data-a="plrg" data-n="30">30 jours</button></div>
+${g.length?g.map(x=>`<div class="sec"><div class="sh"><span>${x.d===T?'Aujourd’hui':dfr(x.d,{weekday:'long',day:'numeric',month:'long'})}</span><small>${x.items.length} révision${plur(x.items.length)}</small></div>${x.items.map(z=>`<div class="it"><div class="r"><div style="min-width:0"><b>${esc(z.c.name)}</b><div class="s">${esc(z.s.name)} · niveau ${z.c.m}</div><div class="s" style="${z.late?'color:#d9a07a':''}">${wh(z.c,T,z.kind==='t'?z:null).map(esc).join(' · ')}</div></div><div style="display:flex;gap:6px;flex:none"><button class="btn" data-a="plmv" data-k="${esc(z.key)}">Reporter</button>${x.d===T?rb(z.s,z.c):''}</div></div>${L.plk===z.key?chooser(z):''}</div>`).join('')}</div>`).join(''):'<div class="c"><p class="s">Aucune révision prévue sur cette période.</p></div>'}
+<p class="s" style="padding:0 2px">Le niveau de maîtrise fixe le rythme habituel (1, 3, 7, 14 puis 30 jours). Quand un contrôle approche, des révisions s’ajoutent avant la date, plus nombreuses pour les chapitres fragiles, puis le rythme habituel reprend.</p>`};
+
+const chd=(s,c)=>{const T=L.today(),o=(c.log||[]).includes(T)||c.last===T,lg=((c.log&&c.log.length)?c.log:(c.last?[c.last]:[])).slice().reverse().slice(0,8),ed=eff(s,c,L.today()).date,n=ed?diff(ed,T):null;
 return `<header class="h"><button class="s" data-a="cback">‹ ${esc(s.name)}</button><div class="e" style="margin-top:8px">Chapitre</div><h1>${esc(c.name)}</h1></header>
 <div class="c"><div class="r"><div class="e">Maîtrise</div><b style="color:var(--acc)">${c.m} / 5 · ${LB[c.m-1]}</b></div><div style="margin-top:6px">${dots(s,c)}</div><p class="s">Touche un rond pour définir ton niveau. Plus il est haut, plus la prochaine révision est espacée (1, 3, 7, 14 puis 30 jours).</p></div>
-<div class="c"><div class="e">Révisions</div><div class="r it"><span class="s">Dernière révision</span><b>${c.last?dfr(c.last,{day:'numeric',month:'long'}):'jamais'}</b></div><div class="r it"><span class="s">Prochaine révision</span><b>${c.next?dfr(c.next,{day:'numeric',month:'long'})+(n!=null?' · '+(n<0?'en retard':n===0?'aujourd’hui':'dans '+n+' j'):''):'–'}</b></div>
-<button class="btn ${o?'':'f'}" data-a="rev" data-s="${s.id}" data-c="${c.id}" style="width:100%;padding:13px;margin-top:12px">${o?'Révisé aujourd’hui ✓':'J’ai révisé aujourd’hui'}</button>
+<div class="c"><div class="e">Révisions</div><div class="r it"><span class="s">Dernière révision</span><b>${c.last?dfr(c.last,{day:'numeric',month:'long'}):'jamais'}</b></div><div class="r it"><span class="s">Prochaine révision</span><b>${ed?dfr(ed,{day:'numeric',month:'long'})+(n!=null?' · '+(n<0?'en retard':n===0?'aujourd’hui':'dans '+n+' j'):''):'–'}</b></div>
+${chx(s,c)}<button class="btn ${o?'':'f'}" data-a="rev" data-s="${s.id}" data-c="${c.id}" style="width:100%;padding:13px;margin-top:12px">${o?'Révisé aujourd’hui ✓':'J’ai révisé aujourd’hui'}</button>
 ${o?`<p class="s" style="margin:12px 0 6px">Comment s’est passée la révision ?</p><div class="chips"><button class="chip" data-a="cfeel" data-s="${s.id}" data-c="${c.id}" data-n="-1">Difficile · niveau −1</button><button class="chip" data-a="cfeel" data-s="${s.id}" data-c="${c.id}" data-n="1">Facile · niveau +1</button></div>`:''}</div>
 <div class="c"><div class="e">Historique</div>${lg.length?lg.map(d=>`<div class="it">${dfr(d,{weekday:'long',day:'numeric',month:'long'})}</div>`).join(''):'<p class="s" style="margin-top:6px">Aucune révision enregistrée.</p>'}</div>
 <div class="c"><div class="fm" style="margin-top:0"><button class="btn" data-a="cedit" data-s="${s.id}" data-c="${c.id}">Renommer ou supprimer</button></div></div>`};
 L.register({id:'studies',label:'Études',o:5,
-act:{open(d){L.sel=d.s;L.ch=null},back(){L.sel=null;L.ch=null},copen(d){L.sel=d.s;L.ch=d.c;scrollTo(0,0)},cback(){L.ch=null;scrollTo(0,0)},
+act:{open(d){L.sel=d.s;L.ch=null},back(){L.sel=null;L.ch=null},
+plopen(){L.pl=true;L.sel=null;L.ch=null;scrollTo(0,0)},plback(){L.pl=false;scrollTo(0,0)},plrg(d){L.plg=+d.n},plmv(d){L.plk=L.plk===d.k?null:d.k},
+plgo(d){const T=L.today(),nd=d.dt||(($('#pld')||{}).value||'');if(!/^\d{4}-\d{2}-\d{2}$/.test(nd)||nd<=T)return alert('Choisis une date à partir de demain.')||false;
+const p=d.k.split('|'),c=S().flatMap(x=>x.ch).find(x=>x.id===p[0]);if(!c)return false;
+if(p[1]==='n'){c.next=nd}else{const t=S().flatMap(x=>x.tests).find(x=>x.id===p[1]);if(!t||nd>=t.date)return alert('Une révision reportée doit rester avant le contrôle.')||false;
+const it=plan(90).flatMap(g=>g.items).find(z=>z.key===d.k);if(it&&it.late){c.cu=nd}else{(c.mv=c.mv||{})[d.k]=diff(t.date,nd)}}L.plk=null},
+tdo(d){L.td=L.td===d.t?null:d.t},
+tdch(d){const t=S().find(x=>x.id===L.sel).tests.find(x=>x.id===d.t);if(!Array.isArray(t.ch))t.ch=[];const i=t.ch.indexOf(d.c);if(i<0){t.ch.push(d.c);(t.lk=t.lk||{})[d.c]=L.today()}else{t.ch.splice(i,1);if(t.lk)delete t.lk[d.c]}},
+tdty(d){const t=S().find(x=>x.id===L.sel).tests.find(x=>x.id===d.t);t.ty=t.ty===d.y?'':d.y},copen(d){L.sel=d.s;L.ch=d.c;scrollTo(0,0)},cback(){L.ch=null;scrollTo(0,0)},
 cfeel(d){const c=S().find(x=>x.id===d.s).ch.find(x=>x.id===d.c);c.m=Math.max(1,Math.min(5,c.m+(+d.n)));if(c.last)c.next=add(c.last,IV[c.m-1])},
 sadd(){const n=prompt('Nom de la matière');if(!n||!n.trim())return false;const s={id:uid(),name:n.trim().slice(0,40),ch:[],tests:[]};S().push(s);L.sel=s.id},
 sedit(d){const s=S().find(x=>x.id===d.s),n=prompt('Nom (vide = supprimer)',s.name);if(n===null)return false;if(!n.trim()){if(confirm('Supprimer cette matière et ses données ?')){L.db.subjects=S().filter(x=>x!==s);L.sel=null}return}s.name=n.trim().slice(0,40)},
@@ -295,19 +363,22 @@ cadd(d){const n=prompt('Nom du chapitre');if(!n||!n.trim())return false;S().find
 cedit(d){const s=S().find(x=>x.id===d.s),c=s.ch.find(x=>x.id===d.c),n=prompt('Chapitre (vide = supprimer)',c.name);if(n===null)return false;if(!n.trim()){if(confirm('Supprimer ce chapitre ?')){s.ch=s.ch.filter(x=>x!==c);L.ch=null}return}c.name=n.trim().slice(0,60)},
 ms(d){const c=S().find(x=>x.id===d.s).ch.find(x=>x.id===d.c);c.m=+d.lv;if(c.last)c.next=add(c.last,IV[c.m-1])},
 rev(d){const c=S().find(x=>x.id===d.s).ch.find(x=>x.id===d.c),T=L.today();c.last=T;c.next=add(T,IV[c.m-1]);if(!Array.isArray(c.log))c.log=[];if(!c.log.includes(T))c.log.push(T);if(c.log.length>40)c.log.shift()},
-tadd(d){const t=$('#tt').value.trim(),dt=$('#td').value;if(!t||!dt)return alert('Titre et date requis.')||false;S().find(x=>x.id===d.s).tests.push({id:uid(),title:t.slice(0,60),date:dt,grade:null,max:Math.max(1,parseFloat($('#tm').value)||20)})},
+tadd(d){const t=$('#tt').value.trim(),dt=$('#td').value;if(!t||!dt)return alert('Titre et date requis.')||false;S().find(x=>x.id===d.s).tests.push({id:uid(),title:t.slice(0,60),date:dt,grade:null,max:Math.max(1,parseFloat($('#tm').value)||20),ch:[],ty:'',nt:''})},
 tgrade(d){const s=S().find(x=>x.id===d.s),t=s.tests.find(x=>x.id===d.t),v=prompt(`Note sur ${t.max} (vide = supprimer le contrôle)`,t.grade??'');if(v===null)return false;
 if(!v.trim()){if(confirm('Supprimer ce contrôle ?'))s.tests=s.tests.filter(x=>x!==t);return}const g=parseFloat(v.replace(',','.'));if(isNaN(g)||g<0||g>t.max)return alert('Note invalide.')||false;t.grade=g}},
+inp:{tdf(t,L){const s=S().find(x=>x.id===L.sel),te=s&&s.tests.find(x=>x.id===L.td);if(!te)return;const f=t.dataset.f;if(f==='date'){if(/^\d{4}-\d{2}-\d{2}$/.test(t.value))te.date=t.value}else if(f==='title'){if(t.value.trim())te.title=t.value.slice(0,60)}else te.nt=t.value.slice(0,300)}},
 render(L){const T=L.today(),s=S().find(x=>x.id===L.sel);
+if(L.pl&&!s)return plv();
 const cc=s&&L.ch&&s.ch.find(x=>x.id===L.ch);if(cc)return chd(s,cc);
 if(s){const a=avg(s);return `<header class="h"><button class="s" data-a="back">‹ Matières</button><div class="r"><h1 class="l" data-a="sedit" data-s="${s.id}">${esc(s.name)}</h1><div style="text-align:right"><div class="e">Moyenne</div><b style="font-size:26px;color:var(--acc);font-weight:500">${f1(a)}</b></div></div>${spark(s)}</header>
 <div class="c"><div class="r"><div class="e">Chapitres</div><button class="pl" data-a="cadd" data-s="${s.id}">+</button></div>${s.ch.length?s.ch.map(c=>`<div class="it"><div class="r"><b class="l" data-a="copen" data-s="${s.id}" data-c="${c.id}" style="flex:1;display:block;padding:6px 0">${esc(c.name)}</b>${dots(s,c)}</div><div class="r" style="margin-top:6px"><span class="s">${nx(c)}</span>${rb(s,c)}</div></div>`).join(''):'<p class="s">Ajoute tes chapitres avec +.</p>'}</div>
-<div class="c"><div class="e">Contrôles</div>${[...s.tests].sort((a,b)=>a.date<b.date?1:-1).map(t=>`<div class="r"><div><b>${esc(t.title)}</b><div class="s">${dfr(t.date,{day:'numeric',month:'long'})}</div></div><button class="btn" data-a="tgrade" data-s="${s.id}" data-t="${t.id}">${t.grade==null?'Saisir la note':f1(t.grade)+' / '+t.max}</button></div>`).join('')}
+<div class="c"><div class="e">Contrôles</div>${[...s.tests].sort((a,b)=>a.date<b.date?1:-1).map(t=>`<div class="r"><div><b>${esc(t.title)}</b><div class="s">${dfr(t.date,{day:'numeric',month:'long'})}</div>${tmeta(s,t)}</div><button class="btn" data-a="tgrade" data-s="${s.id}" data-t="${t.id}">${t.grade==null?'Saisir la note':f1(t.grade)+' / '+t.max}</button></div>${L.td===t.id?tpanel(s,t):''}`).join('')}
 <div class="fm"><input id="tt" placeholder="Nouveau contrôle (ex. DS chapitre 4)"><input id="td" type="date" value="${add(T,7)}"><input id="tm" type="number" inputmode="decimal" placeholder="Barème (20)"><button class="btn f" data-a="tadd" data-s="${s.id}">Ajouter le contrôle</button></div></div>`}
 const td=L.St.todo().slice(0,5),all=L.St.all();
 return `<header class="h"><div class="r"><div><div class="e">Études</div><h1>Matières</h1><p class="s">Moyenne générale : ${f1(all)} / 20</p></div><button class="pl" data-a="sadd">+</button></div></header>
-${td.length?`<div class="c"><div class="e">À retravailler en priorité</div>${td.map(({s,c})=>`<div class="r"><div class="l" data-a="copen" data-s="${s.id}" data-c="${c.id}" style="min-width:0"><b>${esc(c.name)}</b><div class="s">${esc(s.name)} · ${nx(c)}</div></div>${rb(s,c)}</div>`).join('')}</div>`:''}
-${S().map(x=>`<div class="c r" data-a="open" data-s="${x.id}" style="cursor:pointer"><div><b>${esc(x.name)}</b><div class="s">${x.ch.length} chapitre${x.ch.length>1?'s':''}</div></div><b style="font-size:22px;font-weight:500;color:var(--acc)">${f1(avg(x))}</b></div>`).join('')||'<div class="c"><p class="s">Touche + pour ajouter une matière.</p></div>'}`}})})();
+${td.length?`<div class="c"><div class="e">À retravailler en priorité</div>${td.map(({s,c,why})=>`<div class="r"><div class="l" data-a="copen" data-s="${s.id}" data-c="${c.id}" style="min-width:0"><b>${esc(c.name)}</b><div class="s">${esc(s.name)} · ${nx(c)}</div><div class="s" style="font-size:12.5px;opacity:.85">${why.map(esc).join(' · ')}</div></div>${rb(s,c)}</div>`).join('')}</div>`:''}
+${S().map(x=>`<div class="c r" data-a="open" data-s="${x.id}" style="cursor:pointer"><div><b>${esc(x.name)}</b><div class="s">${x.ch.length} chapitre${x.ch.length>1?'s':''}</div></div><b style="font-size:22px;font-weight:500;color:var(--acc)">${f1(avg(x))}</b></div>`).join('')||'<div class="c"><p class="s">Touche + pour ajouter une matière.</p></div>'}
+${S().some(x=>x.ch.length)?'<button class="s l" data-a="plopen" style="padding:6px 2px;justify-self:start">Planning des révisions ›</button>':''}`}})})();
 
 (()=>{const L=LifeOS,T=()=>L.today();
 /* Module Sport : une séance = un seul enregistrement dans db.sport ; agenda, historique et stats en sont dérivés. */
